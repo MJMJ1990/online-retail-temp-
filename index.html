@@ -1,0 +1,1182 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Online Retail Analytics Dashboard</title>
+    <!-- Google Fonts: Plus Jakarta Sans & Noto Sans KR -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Lucide Icons for Modern Visuals -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    
+    <!-- Chart.js CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* --- 프리미엄 디자인 시스템 & 테마 스타일링 (글래스모피즘 & 다크모드) --- */
+        :root {
+            --bg-gradient: radial-gradient(circle at 50% 50%, #0d111c 0%, #07090e 100%);
+            --glass-bg: rgba(17, 24, 39, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --glass-highlight: rgba(255, 255, 255, 0.03);
+            
+            --text-primary: #f3f4f6;
+            --text-secondary: #9ca3af;
+            --text-muted: #6b7280;
+            
+            --primary: #6366f1;       /* Indigo */
+            --primary-glow: rgba(99, 102, 241, 0.35);
+            --secondary: #10b981;     /* Emerald */
+            --secondary-glow: rgba(16, 185, 129, 0.35);
+            --accent: #ec4899;        /* Pink */
+            --accent-glow: rgba(236, 72, 153, 0.35);
+            --warning: #f59e0b;       /* Amber */
+            --warning-glow: rgba(245, 158, 11, 0.35);
+            
+            --font-family: 'Plus Jakarta Sans', 'Noto Sans KR', sans-serif;
+            --transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: var(--font-family);
+            background: var(--bg-gradient);
+            color: var(--text-primary);
+            min-height: 100vh;
+            overflow-x: hidden;
+            line-height: 1.5;
+            padding-bottom: 3rem;
+        }
+
+        /* 스크롤바 디자인 커스텀 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(13, 17, 28, 0.5);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: rgba(99, 102, 241, 0.2);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(99, 102, 241, 0.4);
+        }
+
+        /* --- 글래스모피즘 컴포넌트 유틸리티 --- */
+        .glass-card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--glass-border);
+            border-radius: 18px;
+            padding: 1.5rem;
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.37);
+            position: relative;
+            overflow: hidden;
+            transition: var(--transition);
+        }
+        .glass-card::before {
+            content: '';
+            position: absolute;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: linear-gradient(135deg, var(--glass-highlight) 0%, transparent 100%);
+            pointer-events: none;
+            border-radius: inherit;
+        }
+        .glass-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 40px 0 rgba(99, 102, 241, 0.15);
+            border-color: rgba(99, 102, 241, 0.25);
+        }
+
+        /* --- 로더 레이아웃 --- */
+        #loader-screen {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: #07090e;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 9999;
+            transition: opacity 0.5s ease;
+        }
+        .spinner {
+            width: 50px;
+            height: 50px;
+            border: 4px solid rgba(99, 102, 241, 0.1);
+            border-top: 4px solid var(--primary);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 0 15px var(--primary-glow);
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        #loader-screen p {
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            font-weight: 500;
+            letter-spacing: 0.05em;
+        }
+
+        /* --- 메인 컨테이너 레이아웃 --- */
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+            padding: 1.5rem 2rem;
+        }
+
+        /* 대시보드 헤더 */
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+            border-bottom: 1px solid var(--glass-border);
+            padding-bottom: 1.5rem;
+        }
+        .brand-section h1 {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(135deg, #ffffff 30%, #a5b4fc 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        .brand-section p {
+            color: var(--text-secondary);
+            font-size: 0.9rem;
+            margin-top: 0.25rem;
+        }
+        .meta-info {
+            display: flex;
+            align-items: center;
+            gap: 1.5rem;
+        }
+        .status-badge {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid rgba(16, 185, 129, 0.2);
+            color: var(--secondary);
+            padding: 0.4rem 1rem;
+            border-radius: 30px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.1);
+        }
+        .status-badge .dot {
+            width: 8px;
+            height: 8px;
+            background: var(--secondary);
+            border-radius: 50%;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { transform: scale(0.9); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(0.9); opacity: 0.5; }
+        }
+
+        /* --- 퀵 인사이트 아코디언 --- */
+        .quick-insights {
+            margin-bottom: 2rem;
+        }
+        .accordion-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            cursor: pointer;
+            padding: 1.25rem;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            font-weight: 600;
+            transition: var(--transition);
+        }
+        .accordion-header:hover {
+            background: rgba(99, 102, 241, 0.05);
+            border-color: rgba(99, 102, 241, 0.2);
+        }
+        .accordion-content {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.25rem;
+            margin-top: 1rem;
+            transition: max-height 0.3s ease-out;
+            overflow: hidden;
+        }
+        .insight-box {
+            background: rgba(255, 255, 255, 0.01);
+            border: 1px solid rgba(255, 255, 255, 0.04);
+            border-radius: 12px;
+            padding: 1.25rem;
+            display: flex;
+            gap: 1rem;
+        }
+        .insight-icon {
+            background: rgba(99, 102, 241, 0.1);
+            color: var(--primary);
+            width: 48px;
+            height: 48px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+        .insight-box.growth .insight-icon { background: rgba(16, 185, 129, 0.1); color: var(--secondary); }
+        .insight-box.risk .insight-icon { background: rgba(236, 72, 153, 0.1); color: var(--accent); }
+        .insight-box.value .insight-icon { background: rgba(245, 158, 11, 0.1); color: var(--warning); }
+        
+        .insight-text h4 {
+            font-size: 1rem;
+            font-weight: 600;
+            margin-bottom: 0.4rem;
+        }
+        .insight-text p {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            line-height: 1.4;
+        }
+
+        /* --- KPI 메트릭스 그리드 --- */
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+        .kpi-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .kpi-info h3 {
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--text-secondary);
+            margin-bottom: 0.5rem;
+        }
+        .kpi-info .value {
+            font-size: 1.8rem;
+            font-weight: 700;
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background: linear-gradient(135deg, #ffffff 60%, var(--text-secondary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .kpi-icon-wrapper {
+            width: 52px;
+            height: 52px;
+            border-radius: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            box-shadow: inset 0 2px 4px rgba(255, 255, 255, 0.1);
+        }
+        .kpi-card:nth-child(1) .kpi-icon-wrapper { background: linear-gradient(135deg, var(--primary) 0%, #4f46e5 100%); box-shadow: 0 0 15px var(--primary-glow); color: #fff; }
+        .kpi-card:nth-child(2) .kpi-icon-wrapper { background: linear-gradient(135deg, var(--secondary) 0%, #059669 100%); box-shadow: 0 0 15px var(--secondary-glow); color: #fff; }
+        .kpi-card:nth-child(3) .kpi-icon-wrapper { background: linear-gradient(135deg, var(--accent) 0%, #db2777 100%); box-shadow: 0 0 15px var(--accent-glow); color: #fff; }
+        .kpi-card:nth-child(4) .kpi-icon-wrapper { background: linear-gradient(135deg, var(--warning) 0%, #d97706 100%); box-shadow: 0 0 15px var(--warning-glow); color: #fff; }
+
+        /* --- 탭 및 컨텐츠 네비게이션 --- */
+        .tab-nav {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            background: rgba(255, 255, 255, 0.02);
+            padding: 0.4rem;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            width: fit-content;
+        }
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: var(--text-secondary);
+            padding: 0.6rem 1.25rem;
+            font-size: 0.9rem;
+            font-weight: 600;
+            border-radius: 8px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: var(--transition);
+        }
+        .tab-btn:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.04);
+        }
+        .tab-btn.active {
+            color: var(--text-primary);
+            background: var(--primary);
+            box-shadow: 0 4px 12px var(--primary-glow);
+        }
+
+        .tab-content {
+            display: none;
+            animation: fadeIn 0.5s ease;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* --- 대시보드 차트 그리드 레이아웃 --- */
+        .chart-grid-2x2 {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        .chart-grid-1x2 {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        @media (max-width: 1024px) {
+            .chart-grid-2x2, .chart-grid-1x2 {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            padding-bottom: 0.75rem;
+        }
+        .chart-title i, .chart-title svg {
+            color: var(--primary);
+        }
+        .chart-container {
+            position: relative;
+            height: 320px;
+            width: 100%;
+        }
+
+        /* --- 코호트 리텐션 매트릭스 히트맵 테이블 --- */
+        .table-responsive {
+            overflow-x: auto;
+            border-radius: 12px;
+            border: 1px solid var(--glass-border);
+            margin-top: 1rem;
+        }
+        table.cohort-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: center;
+        }
+        table.cohort-table th, table.cohort-table td {
+            padding: 0.75rem 0.5rem;
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        table.cohort-table th {
+            background: rgba(13, 17, 28, 0.6);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        table.cohort-table td.cohort-month {
+            background: rgba(13, 17, 28, 0.4);
+            font-weight: 600;
+            text-align: left;
+            padding-left: 1rem;
+            color: var(--text-primary);
+        }
+        table.cohort-table td.cohort-size {
+            background: rgba(13, 17, 28, 0.2);
+            color: var(--text-secondary);
+        }
+        table.cohort-table td.percentage {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 500;
+            color: #000; /* 어두운 글씨로 가독성 확보 (셀 배경색에 따라 흰색/검은색 분기 처리) */
+        }
+        
+        .cohort-analysis-desc {
+            margin-top: 1.5rem;
+            padding: 1.25rem;
+            background: rgba(99, 102, 241, 0.05);
+            border-left: 4px solid var(--primary);
+            border-radius: 4px 12px 12px 4px;
+            font-size: 0.9rem;
+        }
+        .cohort-analysis-desc h4 {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            color: var(--text-primary);
+        }
+        .cohort-analysis-desc p {
+            color: var(--text-secondary);
+            line-height: 1.5;
+        }
+
+        /* --- RFM 세그먼트 디테일 카드 --- */
+        .rfm-content {
+            display: grid;
+            grid-template-columns: 1fr 1.5fr;
+            gap: 1.5rem;
+        }
+        @media (max-width: 1024px) {
+            .rfm-content {
+                grid-template-columns: 1fr;
+            }
+        }
+        
+        .rfm-table-container {
+            border-radius: 12px;
+            overflow: hidden;
+            border: 1px solid var(--glass-border);
+        }
+        table.rfm-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 0.85rem;
+            text-align: left;
+        }
+        table.rfm-table th, table.rfm-table td {
+            padding: 0.9rem 1rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        table.rfm-table th {
+            background: rgba(13, 17, 28, 0.6);
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+        table.rfm-table td {
+            color: var(--text-primary);
+        }
+        table.rfm-table tr:last-child td {
+            border-bottom: none;
+        }
+        table.rfm-table tr:hover {
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        /* --- 가이드 및 푸터 --- */
+        footer {
+            text-align: center;
+            margin-top: 3rem;
+            color: var(--text-muted);
+            font-size: 0.8rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.05);
+            padding-top: 1.5rem;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 로딩 스크린 -->
+    <div id="loader-screen">
+        <div class="spinner"></div>
+        <p>온라인 리테일 데이터 요약본을 불러오는 중...</p>
+    </div>
+
+    <div class="container">
+        <!-- 대시보드 헤더 -->
+        <header>
+            <div class="brand-section">
+                <h1><i data-lucide="shopping-bag"></i> Premium Online Retail Analytics</h1>
+                <p>전문 데이터 분석가 관점의 경영 및 고객 지표 통합 대시보드</p>
+            </div>
+            <div class="meta-info">
+                <div class="status-badge">
+                    <span class="dot"></span>
+                    <span>Live Data Connected</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- 📌 오늘자의 핵심 비즈니스 요약 (Quick Insights) -->
+        <section class="quick-insights">
+            <div class="accordion-header" onclick="toggleAccordion()">
+                <span style="display:flex; align-items:center; gap:0.5rem;">
+                    <i data-lucide="sparkles" style="color:var(--warning);"></i> 
+                    오늘자의 핵심 비즈니스 요약 (Quick Insights)
+                </span>
+                <i data-lucide="chevron-down" id="accordion-arrow" style="transition: var(--transition);"></i>
+            </div>
+            <div class="accordion-content" id="accordion-content">
+                <div class="insight-box growth">
+                    <div class="insight-icon"><i data-lucide="trending-up"></i></div>
+                    <div class="insight-text">
+                        <h4>🚀 성장성 및 계절성</h4>
+                        <p>11월 쇼핑 시즌 매출이 연간 최고치를 기록하며 계절성이 매우 뚜렷하게 관찰됩니다. 선제적인 연말 기획전 운영이 매출 극대화의 열쇠입니다.</p>
+                    </div>
+                </div>
+                <div class="insight-box risk">
+                    <div class="insight-icon"><i data-lucide="alert-triangle"></i></div>
+                    <div class="insight-text">
+                        <h4>⚠️ 지형적 매출 리스크</h4>
+                        <p>매출액의 약 91% 이상이 영국 내수 시장에 과도하게 집중되어 있습니다. 환율 및 지역 리스크 분산을 위해 글로벌 다각화 제언이 시급합니다.</p>
+                    </div>
+                </div>
+                <div class="insight-box value">
+                    <div class="insight-icon"><i data-lucide="users"></i></div>
+                    <div class="insight-text">
+                        <h4>💎 리텐션 및 고객 가치</h4>
+                        <p>초기 리텐션 방어(M+1 구간)가 핵심 CRM 영역이며, 네덜란드, 호주 등의 소수 B2B형 도매 고객군의 객단가가 매출 성장을 강력하게 지지하고 있습니다.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- KPI 메트릭스 그리드 -->
+        <section class="kpi-grid">
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h3>총 매출액 (Total Revenue)</h3>
+                    <div class="value" id="kpi-revenue">$0.00</div>
+                </div>
+                <div class="kpi-icon-wrapper"><i data-lucide="dollar-sign"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h3>총 주문 건수 (Total Orders)</h3>
+                    <div class="value" id="kpi-orders">0</div>
+                </div>
+                <div class="kpi-icon-wrapper"><i data-lucide="shopping-cart"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h3>총 고유 고객 수 (Total Customers)</h3>
+                    <div class="value" id="kpi-customers">0</div>
+                </div>
+                <div class="kpi-icon-wrapper"><i data-lucide="users-2"></i></div>
+            </div>
+            <div class="glass-card kpi-card">
+                <div class="kpi-info">
+                    <h3>평균 주문 금액 (AOV)</h3>
+                    <div class="value" id="kpi-aov">$0.00</div>
+                </div>
+                <div class="kpi-icon-wrapper"><i data-lucide="calculator"></i></div>
+            </div>
+        </section>
+
+        <!-- 탭 메뉴 네비게이션 -->
+        <nav class="tab-nav">
+            <button class="tab-btn active" onclick="switchTab('growth')"><i data-lucide="bar-chart-3"></i> 서비스 성장성 분석</button>
+            <button class="tab-btn" onclick="switchTab('cohort')"><i data-lucide="table"></i> 코호트 리텐션 분석</button>
+            <button class="tab-btn" onclick="switchTab('rfm')"><i data-lucide="target"></i> RFM 고객 세분화</button>
+            <button class="tab-btn" onclick="switchTab('patterns')"><i data-lucide="clock"></i> 고객 행동 패턴</button>
+        </nav>
+
+        <!-- [탭 1] 서비스 성장성 분석 -->
+        <div id="tab-growth" class="tab-content active">
+            <div class="chart-grid-2x2">
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="activity"></i> 월별 매출액 및 활성 고객(MAU) 추이</div>
+                    <div class="chart-container">
+                        <canvas id="chart-monthly-growth"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="badge-dollar-sign"></i> 월별 ARPPU (결제 고객 1인당 평균 결제액)</div>
+                    <div class="chart-container">
+                        <canvas id="chart-arppu"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="chart-grid-1x2">
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="globe"></i> 국가별 매출 및 주문수 기여도 (상위 10개국)</div>
+                    <div class="chart-container">
+                        <canvas id="chart-countries"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card" style="display:flex; flex-direction:column; justify-content:center;">
+                    <div style="padding: 1rem; border-radius: 12px; background: rgba(255, 255, 255, 0.02); border: 1px solid var(--glass-border);">
+                        <h4 style="font-weight:600; margin-bottom:0.75rem; color:var(--text-primary); display:flex; align-items:center; gap:0.5rem;">
+                            <i data-lucide="activity" style="color:var(--secondary);"></i> 서비스 고착도 (Stickiness)
+                        </h4>
+                        <div style="font-size: 2.2rem; font-weight: 700; color: var(--secondary); margin-bottom: 0.5rem;" id="kpi-stickiness">0.00%</div>
+                        <p style="font-size: 0.85rem; color: var(--text-secondary); line-height: 1.5;">
+                            일평균 활동 고객수(DAU)와 월간 활동 고객수(MAU)의 비율입니다. <strong>리테일 커머스 분석에서 고착도가 10% 이상</strong>이면 고정적인 반복 이용 고객이 확보된 매우 건강한 활성 상태를 나타냅니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 2] 코호트 리텐션 분석 -->
+        <div id="tab-cohort" class="tab-content">
+            <div class="glass-card">
+                <div class="chart-title"><i data-lucide="grid"></i> 월간 고객 유지율 (Cohort Retention Rate) 히트맵</div>
+                <div class="table-responsive">
+                    <table class="cohort-table" id="cohort-matrix-table">
+                        <!-- Javascript가 동적으로 구성 -->
+                    </table>
+                </div>
+                
+                <div class="cohort-analysis-desc">
+                    <h4>🧐 코호트 분석 결과 통찰 (CRM 마케팅 제언)</h4>
+                    <p>
+                        모든 코호트(첫 구매월)에 걸쳐 <strong>가입 후 1개월 시점(M+1)의 고객 유지율(Retention Rate)이 가장 급격히 하락</strong>하는 양상을 나타냅니다. 이는 가입 초기 온보딩 및 첫 주문 직후 재방문을 유도하기 위한 집중적인 CRM 시나리오의 부재를 반증합니다. 신규 유입 고객의 이탈 속도를 늦추기 위해 첫 주문 완료 후 7일 이내에 감사의 의미를 담은 감사제 혜택 또는 타깃 추천 오퍼를 제공하여 M+1 유지 장벽을 방어하는 설계가 시급합니다.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 3] RFM 고객 세분화 -->
+        <div id="tab-rfm" class="tab-content">
+            <div class="rfm-content">
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="pie-chart"></i> RFM 세그먼트별 고객 분포</div>
+                    <div class="chart-container" style="height:350px;">
+                        <canvas id="chart-rfm-donut"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+                    <div>
+                        <div class="chart-title"><i data-lucide="list"></i> 세그먼트별 상세 구매 특성</div>
+                        <div class="rfm-table-container">
+                            <table class="rfm-table">
+                                <thead>
+                                    <tr>
+                                        <th>고객 세그먼트</th>
+                                        <th>고객 수</th>
+                                        <th>평균 최근성 (R)</th>
+                                        <th>평균 구매 빈도 (F)</th>
+                                        <th>평균 결제 금액 (M)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rfm-tbody">
+                                    <!-- Javascript가 동적으로 구성 -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    <div class="cohort-analysis-desc" style="margin-top:1rem; background:rgba(236,72,153,0.05); border-left-color:var(--accent);">
+                        <h4 style="color:var(--text-primary);">🎯 세그먼트 타깃팅 제언</h4>
+                        <p style="font-size:0.85rem;">
+                            <strong>VVIP 및 충성 고객</strong>은 결제 규모(M)와 주문 빈도(F)가 매우 탄탄하여 높은 생애 가치(LTV)를 입증합니다. 이들을 타깃으로 전용 프리미엄 무료 배송, 차별화된 신상품 선공개 등 VIP 록인(Lock-in) 전략이 필요합니다. 반면, <strong>이탈 우려 고객</strong>의 경우 최근 구매가 극히 저조하므로(평균 R값 높음) 개인화된 리액티베이션(Re-activation) 프로모션 메일링이나 복귀 특전 할인 오퍼 집행이 필요합니다.
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- [탭 4] 고객 행동 패턴 -->
+        <div id="tab-patterns" class="tab-content">
+            <div class="chart-grid-2x2">
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="calendar"></i> 요일별 고객 주문 활동 빈도</div>
+                    <div class="chart-container">
+                        <canvas id="chart-weekday-orders"></canvas>
+                    </div>
+                </div>
+                <div class="glass-card">
+                    <div class="chart-title"><i data-lucide="clock"></i> 시간대별 주문 골든 타임 추이</div>
+                    <div class="chart-container">
+                        <canvas id="chart-hourly-orders"></canvas>
+                    </div>
+                </div>
+            </div>
+            <div class="glass-card">
+                <div class="chart-title"><i data-lucide="award"></i> 주력 베스트셀러 상품 상위 15</div>
+                <div class="chart-container" style="height:360px;">
+                    <canvas id="chart-top-products"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <!-- 푸터 -->
+        <footer>
+            <p>© 2026 Online Retail Analytics Board. All Rights Reserved. Designed for Strategic Business Intelligence.</p>
+        </footer>
+    </div>
+
+    <script>
+        // Lucide 아이콘 초기화
+        lucide.createIcons();
+
+        // 인사이트 아코디언 토글 기능
+        let isAccordionExpanded = true;
+        function toggleAccordion() {
+            const content = document.getElementById('accordion-content');
+            const arrow = document.getElementById('accordion-arrow');
+            isAccordionExpanded = !isAccordionExpanded;
+            if (isAccordionExpanded) {
+                content.style.display = 'grid';
+                arrow.style.transform = 'rotate(0deg)';
+            } else {
+                content.style.display = 'none';
+                arrow.style.transform = 'rotate(-90deg)';
+            }
+        }
+
+        // 탭 스위칭 기능
+        function switchTab(tabId) {
+            // 버튼 비활성화 및 활성화
+            document.querySelectorAll('.tab-nav .tab-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            // 콘텐츠 비활성화 및 활성화
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(`tab-${tabId}`).classList.add('active');
+        }
+
+        // --- 데이터 로드 및 차트 생성 ---
+        let dashboardData = null;
+        let charts = {};
+
+        document.addEventListener('DOMContentLoaded', () => {
+            // JSON 데이터 불러오기
+            fetch('dashboard_data.json')
+                .then(response => {
+                    if (!response.ok) {
+                        throw new Error('네트워크 응답 오류');
+                    }
+                    return response.json();
+                })
+                .then(data => {
+                    dashboardData = data;
+                    
+                    // 로더 숨기기
+                    document.getElementById('loader-screen').style.opacity = 0;
+                    setTimeout(() => {
+                        document.getElementById('loader-screen').style.display = 'none';
+                    }, 500);
+
+                    // KPI 대시보드 렌더링
+                    renderKPIs(data.kpi);
+
+                    // 각 탭별 차트 & 테이블 렌더링
+                    renderGrowthCharts(data);
+                    renderCohortMatrix(data.cohort_retention);
+                    renderRFMTableAndDonut(data.rfm_segments);
+                    renderBehavioralPatterns(data);
+                })
+                .catch(error => {
+                    console.error('데이터 로드 실패:', error);
+                    document.querySelector('#loader-screen p').textContent = '데이터를 불러오는 중 오류가 발생했습니다. 파일 구성을 점검해 주세요.';
+                    document.querySelector('.spinner').style.borderTopColor = 'var(--accent)';
+                });
+        });
+
+        // KPI 숫자 포맷터
+        function formatCurrency(value) {
+            return new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD' }).format(value);
+        }
+        function formatNumber(value) {
+            return new Intl.NumberFormat('en-US').format(value);
+        }
+
+        // 1. KPI 지표 렌더링
+        function renderKPIs(kpi) {
+            document.getElementById('kpi-revenue').textContent = formatCurrency(kpi.total_revenue);
+            document.getElementById('kpi-orders').textContent = formatNumber(kpi.total_orders);
+            document.getElementById('kpi-customers').textContent = formatNumber(kpi.total_customers);
+            document.getElementById('kpi-aov').textContent = formatCurrency(kpi.avg_order_value);
+            document.getElementById('kpi-stickiness').textContent = `${kpi.stickiness}%`;
+        }
+
+        // 2. [탭 1] 성장성 차트
+        function renderGrowthCharts(data) {
+            const ctxMonthly = document.getElementById('chart-monthly-growth').getContext('2d');
+            const metrics = data.monthly_metrics;
+
+            // 매출액 그라디언트 채우기 색상
+            const revGradient = ctxMonthly.createLinearGradient(0, 0, 0, 300);
+            revGradient.addColorStop(0, 'rgba(99, 102, 241, 0.4)');
+            revGradient.addColorStop(1, 'rgba(99, 102, 241, 0.0)');
+
+            // 2중 축 차트 구성 (매출액: Area, MAU: Line)
+            charts['monthlyGrowth'] = new Chart(ctxMonthly, {
+                type: 'line',
+                data: {
+                    labels: metrics.months,
+                    datasets: [
+                        {
+                            label: '월별 매출액 ($)',
+                            data: metrics.revenue,
+                            type: 'line',
+                            backgroundColor: revGradient,
+                            borderColor: '#6366f1',
+                            borderWidth: 3,
+                            fill: true,
+                            tension: 0.35,
+                            yAxisID: 'yRevenue',
+                            order: 2
+                        },
+                        {
+                            label: '월별 활동 고객수 (MAU)',
+                            data: metrics.mau,
+                            type: 'line',
+                            borderColor: '#10b981',
+                            borderWidth: 2.5,
+                            pointBackgroundColor: '#10b981',
+                            pointHoverRadius: 7,
+                            fill: false,
+                            tension: 0.3,
+                            yAxisID: 'yMAU',
+                            order: 1
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            labels: { color: '#e5e7eb', font: { family: 'Plus Jakarta Sans', weight: '600' } }
+                        },
+                        tooltip: {
+                            padding: 12,
+                            backgroundColor: 'rgba(17, 24, 39, 0.95)',
+                            titleFont: { size: 14, weight: 'bold' },
+                            bodyFont: { size: 13 },
+                            borderColor: 'rgba(255, 255, 255, 0.1)',
+                            borderWidth: 1
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255, 255, 255, 0.03)' },
+                            ticks: { color: '#9ca3af' }
+                        },
+                        yRevenue: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { 
+                                color: '#9ca3af',
+                                callback: value => '$' + formatNumber(value)
+                            },
+                            title: { display: true, text: '매출액 ($)', color: '#9ca3af' }
+                        },
+                        yMAU: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#9ca3af' },
+                            title: { display: true, text: '활동 고객수 (명)', color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+
+            // 월별 ARPPU 라인 차트
+            const ctxArppu = document.getElementById('chart-arppu').getContext('2d');
+            charts['arppu'] = new Chart(ctxArppu, {
+                type: 'line',
+                data: {
+                    labels: metrics.months,
+                    datasets: [{
+                        label: '인당 평균 결제액 (ARPPU)',
+                        data: metrics.arppu,
+                        borderColor: '#ec4899',
+                        borderWidth: 3,
+                        pointBackgroundColor: '#ec4899',
+                        pointHoverRadius: 8,
+                        tension: 0.3,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: 'rgba(17, 24, 39, 0.95)' }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.03)' }, ticks: { color: '#9ca3af' } },
+                        y: { 
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' }, 
+                            ticks: { color: '#9ca3af', callback: value => '$' + value },
+                            title: { display: true, text: '인당 평균 결제액 ($)', color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+
+            // 국가별 매출 기여도 차트 (Top 10)
+            const ctxCountries = document.getElementById('chart-countries').getContext('2d');
+            const countriesData = data.country_sales;
+            charts['countries'] = new Chart(ctxCountries, {
+                type: 'bar',
+                data: {
+                    labels: countriesData.countries,
+                    datasets: [
+                        {
+                            label: '국가별 총 매출액 ($)',
+                            data: countriesData.revenues,
+                            backgroundColor: 'rgba(99, 102, 241, 0.85)',
+                            hoverBackgroundColor: '#6366f1',
+                            borderRadius: 6,
+                            yAxisID: 'yRev'
+                        },
+                        {
+                            label: '국가별 총 주문수 (건)',
+                            data: countriesData.orders,
+                            borderColor: '#ec4899',
+                            borderWidth: 2,
+                            type: 'line',
+                            yAxisID: 'yOrders'
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { labels: { color: '#e5e7eb' } }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.03)' }, ticks: { color: '#9ca3af' } },
+                        yRev: {
+                            type: 'linear',
+                            position: 'left',
+                            grid: { color: 'rgba(255, 255, 255, 0.05)' },
+                            ticks: { color: '#9ca3af', callback: value => '$' + formatNumber(value) }
+                        },
+                        yOrders: {
+                            type: 'linear',
+                            position: 'right',
+                            grid: { drawOnChartArea: false },
+                            ticks: { color: '#9ca3af' }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 3. [탭 2] 코호트 리텐션 매트릭스 렌더링
+        function renderCohortMatrix(cohort) {
+            const table = document.getElementById('cohort-matrix-table');
+            let tableHTML = '';
+
+            // 헤더 작성 (최대 경과 월수 계산)
+            const maxMonths = cohort.retention_matrix[0].length;
+            tableHTML += '<thead><tr><th>코호트(첫 구매월)</th><th>모수 (명)</th>';
+            for (let i = 0; i < maxMonths; i++) {
+                tableHTML += `<th>M+${i}</th>`;
+            }
+            tableHTML += '</tr></thead><tbody>';
+
+            // 행 데이터 작성
+            cohort.cohort_months.forEach((month, idx) => {
+                const size = cohort.cohort_sizes[idx];
+                tableHTML += `<tr><td class="cohort-month">${month}</td><td class="cohort-size">${formatNumber(size)}명</td>`;
+                
+                const rowRetention = cohort.retention_matrix[idx];
+                for (let i = 0; i < maxMonths; i++) {
+                    const rate = rowRetention[i];
+                    if (rate === undefined || i > idx && rate === 0) {
+                        // 미래의 데이터이거나 빈 영역
+                        tableHTML += '<td style="background: rgba(255,255,255,0.02); color: transparent;">-</td>';
+                    } else {
+                        // 리텐션 비율 채도 연산 (Indigo 기반 글래스모피즘 그라디언트)
+                        // 리텐션 값에 비례하여 셀의 투명도 조절
+                        const alpha = Math.min(rate * 0.9 + 0.1, 1.0); // 최소 0.1 ~ 최대 1.0
+                        const bgStyle = `rgba(99, 102, 241, ${alpha})`;
+                        // 검정 혹은 흰색 글씨 분기 처리 (가독성 목적)
+                        const textColor = alpha > 0.45 ? '#ffffff' : '#9ca3af';
+                        const displayVal = (rate * 100).toFixed(1) + '%';
+                        
+                        tableHTML += `<td class="percentage" style="background: ${bgStyle}; color: ${textColor}; font-weight:600;">${displayVal}</td>`;
+                    }
+                }
+                tableHTML += '</tr>';
+            });
+            tableHTML += '</tbody>';
+            table.innerHTML = tableHTML;
+        }
+
+        // 4. [탭 3] RFM 도넛 차트 및 정보 테이블 렌더링
+        function renderRFMTableAndDonut(rfm) {
+            const ctxRfm = document.getElementById('chart-rfm-donut').getContext('2d');
+            
+            // 세련된 파스텔 및 에스테틱 컬러 배합
+            const colors = [
+                '#6366f1',  // VVIP (Indigo)
+                '#10b981',  // 충성 고객 (Emerald)
+                '#f59e0b',  // 잠재 고객 (Amber)
+                '#3b82f6',  // 일반 고객 (Blue)
+                '#ec4899'   // 이탈 우려 (Pink)
+            ];
+
+            charts['rfm'] = new Chart(ctxRfm, {
+                type: 'doughnut',
+                data: {
+                    labels: rfm.segments,
+                    datasets: [{
+                        data: rfm.counts,
+                        backgroundColor: colors,
+                        borderWidth: 2,
+                        borderColor: '#0d111c',
+                        hoverOffset: 12
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: { color: '#e5e7eb', font: { family: 'Plus Jakarta Sans' } }
+                        },
+                        tooltip: { backgroundColor: 'rgba(17, 24, 39, 0.95)' }
+                    },
+                    cutout: '65%'
+                }
+            });
+
+            // RFM 요약 테이블 매핑
+            const tbody = document.getElementById('rfm-tbody');
+            let tbodyHTML = '';
+
+            rfm.segments.forEach((seg, idx) => {
+                const count = rfm.counts[idx];
+                const recency = rfm.recency_avg[idx];
+                const freq = rfm.frequency_avg[idx];
+                const monetary = rfm.monetary_avg[idx];
+
+                tbodyHTML += `
+                    <tr>
+                        <td style="font-weight: 600; display:flex; align-items:center; gap:0.5rem;">
+                            <span style="display:inline-block; width:12px; height:12px; border-radius:50%; background:${colors[idx]};"></span>
+                            ${seg}
+                        </td>
+                        <td>${formatNumber(count)}명</td>
+                        <td>${recency}일</td>
+                        <td>${freq}회</td>
+                        <td style="font-weight:600; color:var(--text-primary);">${formatCurrency(monetary)}</td>
+                    </tr>
+                `;
+            });
+            tbody.innerHTML = tbodyHTML;
+        }
+
+        // 5. [탭 4] 고객 행동 패턴 (요일, 시간대, 베스트셀러)
+        function renderBehavioralPatterns(data) {
+            const patterns = data.patterns;
+
+            // 요일별 주문
+            const ctxWeekday = document.getElementById('chart-weekday-orders').getContext('2d');
+            charts['weekday'] = new Chart(ctxWeekday, {
+                type: 'bar',
+                data: {
+                    labels: patterns.weekday_labels,
+                    datasets: [{
+                        label: '요일별 주문 건수 (건)',
+                        data: patterns.weekday_counts,
+                        backgroundColor: 'rgba(16, 185, 129, 0.75)',
+                        borderColor: '#10b981',
+                        borderWidth: 1.5,
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#9ca3af' } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } }
+                    }
+                }
+            });
+
+            // 시간대별 주문 (Area 차트)
+            const ctxHourly = document.getElementById('chart-hourly-orders').getContext('2d');
+            const hourGradient = ctxHourly.createLinearGradient(0, 0, 0, 300);
+            hourGradient.addColorStop(0, 'rgba(245, 158, 11, 0.35)');
+            hourGradient.addColorStop(1, 'rgba(245, 158, 11, 0.0)');
+
+            charts['hourly'] = new Chart(ctxHourly, {
+                type: 'line',
+                data: {
+                    labels: patterns.hourly_labels.map(h => `${h}시`),
+                    datasets: [{
+                        label: '시간대별 주문수 (건)',
+                        data: patterns.hourly_counts,
+                        borderColor: '#f59e0b',
+                        borderWidth: 3,
+                        backgroundColor: hourGradient,
+                        fill: true,
+                        tension: 0.3,
+                        pointBackgroundColor: '#f59e0b'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.02)' }, ticks: { color: '#9ca3af' } },
+                        y: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } }
+                    }
+                }
+            });
+
+            // 베스트셀러 상품 상위 15 (가로형 막대 차트)
+            const ctxProducts = document.getElementById('chart-top-products').getContext('2d');
+            const productsData = data.top_products;
+            charts['products'] = new Chart(ctxProducts, {
+                type: 'bar',
+                data: {
+                    labels: productsData.products.map(p => p.length > 25 ? p.substring(0, 25) + '...' : p),
+                    datasets: [{
+                        label: '판매 수량 (건)',
+                        data: productsData.counts,
+                        backgroundColor: 'rgba(99, 102, 241, 0.8)',
+                        hoverBackgroundColor: '#6366f1',
+                        borderRadius: 4
+                    }]
+                },
+                options: {
+                    indexAxis: 'y', // 가로형 막대 차트
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: { backgroundColor: 'rgba(17, 24, 39, 0.95)' }
+                    },
+                    scales: {
+                        x: { grid: { color: 'rgba(255, 255, 255, 0.05)' }, ticks: { color: '#9ca3af' } },
+                        y: { grid: { display: false }, ticks: { color: '#9ca3af', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+    </script>
+</body>
+</html>
